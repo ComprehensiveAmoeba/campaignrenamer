@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amazon Campaign Bulk Renamer</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .upload-section {
+            border: 3px dashed #667eea;
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 30px;
+            background: #f8f9ff;
+            transition: all 0.3s;
+        }
+        
+        .upload-section:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+        
+        .upload-section input[type="file"] {
+            display: none;
+        }
+        
+        .upload-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: transform 0.2s;
+        }
+        
+        .upload-btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .filter-section {
+            display: none;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .filter-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        select, input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        
+        select:focus, input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .datalist-wrapper {
+            position: relative;
+        }
+        
+        .process-btn {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            padding: 12px 40px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            width: 100%;
+            transition: transform 0.2s;
+        }
+        
+        .process-btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .process-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .results-section {
+            display: none;
+            margin-top: 30px;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .stat-number {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .download-btn {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 12px 40px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            width: 100%;
+            transition: transform 0.2s;
+        }
+        
+        .download-btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .preview-table {
+            margin-top: 20px;
+            overflow-x: auto;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        th {
+            background: #667eea;
+            color: white;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+        }
+        
+        tr:hover {
+            background: #f8f9ff;
+        }
+        
+        .error {
+            background: #fee;
+            border: 2px solid #fcc;
+            color: #c33;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+        
+        .info {
+            background: #e3f2fd;
+            border: 2px solid #90caf9;
+            color: #1565c0;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Amazon Campaign Bulk Renamer</h1>
+        <p class="subtitle">Upload your bulk sheet to rename campaigns based on SKU</p>
+        
+        <div class="upload-section">
+            <input type="file" id="fileInput" accept=".xlsx,.xls" />
+            <label for="fileInput" class="upload-btn">📁 Choose Bulk Sheet File</label>
+            <p style="margin-top: 15px; color: #666; font-size: 14px;">
+                Upload Excel file with Sponsored Products and Sponsored Display campaign sheets
+            </p>
+        </div>
+        
+        <div id="errorDiv"></div>
+        
+        <div class="filter-section" id="filterSection">
+            <div class="filter-group">
+                <label for="portfolioFilter">Filter by Portfolio Name (Optional)</label>
+                <input type="text" id="portfolioFilter" list="portfolioList" placeholder="Type to search or select a portfolio...">
+                <datalist id="portfolioList"></datalist>
+            </div>
+            
+            <button class="process-btn" id="processBtn">Process & Generate Output</button>
+        </div>
+        
+        <div class="results-section" id="resultsSection">
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-number" id="spCount">0</div>
+                    <div class="stat-label">Sponsored Products</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="sdCount">0</div>
+                    <div class="stat-label">Sponsored Display</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="totalCount">0</div>
+                    <div class="stat-label">Total Campaigns</div>
+                </div>
+            </div>
+            
+            <button class="download-btn" id="downloadBtn">⬇️ Download Modified Bulk Sheet</button>
+            
+            <div class="preview-table">
+                <h3 style="margin-bottom: 15px; color: #333;">Preview (First 10 Rows)</h3>
+                <div style="max-height: 400px; overflow-y: auto;">
+                    <table id="previewTable"></table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let workbook = null;
+        let processedData = {
+            sponsoredProducts: [],
+            sponsoredDisplay: []
+        };
+        
+        // File upload handler
+        document.getElementById('fileInput').addEventListener('change', handleFileUpload);
+        document.getElementById('processBtn').addEventListener('click', processData);
+        document.getElementById('downloadBtn').addEventListener('click', downloadOutput);
+        
+        async function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            showError('');
+            
+            try {
+                const data = await file.arrayBuffer();
+                workbook = XLSX.read(data, { type: 'array' });
+                
+                // Check if required sheets exist
+                const requiredSheets = ['Sponsored Products Campaigns', 'Sponsored Display campaigns'];
+                const missingSheets = requiredSheets.filter(sheet => !workbook.SheetNames.includes(sheet));
+                
+                if (missingSheets.length > 0) {
+                    showError(`Missing required sheets: ${missingSheets.join(', ')}`);
+                    return;
+                }
+                
+                // Extract portfolio names for filter
+                populatePortfolioFilter();
+                
+                document.getElementById('filterSection').style.display = 'block';
+                showInfo('File loaded successfully! Apply filters and click "Process & Generate Output".');
+                
+            } catch (error) {
+                showError(`Error reading file: ${error.message}`);
+            }
+        }
+        
+        function populatePortfolioFilter() {
+            const portfolios = new Set();
+            
+            ['Sponsored Products Campaigns', 'Sponsored Display campaigns'].forEach(sheetName => {
+                if (!workbook.Sheets[sheetName]) return;
+                
+                const sheet = workbook.Sheets[sheetName];
+                const data = XLSX.utils.sheet_to_json(sheet);
+                
+                data.forEach(row => {
+                    const portfolio = row['Portfolio name (Informational only)'];
+                    if (portfolio && portfolio.trim()) {
+                        portfolios.add(portfolio.trim());
+                    }
+                });
+            });
+            
+            const datalist = document.getElementById('portfolioList');
+            datalist.innerHTML = '';
+            
+            Array.from(portfolios).sort().forEach(portfolio => {
+                const option = document.createElement('option');
+                option.value = portfolio;
+                datalist.appendChild(option);
+            });
+        }
+        
+        function processData() {
+            if (!workbook) {
+                showError('Please upload a file first.');
+                return;
+            }
+            
+            showError('');
+            processedData.sponsoredProducts = [];
+            processedData.sponsoredDisplay = [];
+            
+            const portfolioFilter = document.getElementById('portfolioFilter').value.trim();
+            
+            // Process Sponsored Products Campaigns
+            processSheet('Sponsored Products Campaigns', 'sponsoredProducts', portfolioFilter);
+            
+            // Process Sponsored Display campaigns
+            processSheet('Sponsored Display campaigns', 'sponsoredDisplay', portfolioFilter);
+            
+            const totalCount = processedData.sponsoredProducts.length + processedData.sponsoredDisplay.length;
+            
+            if (totalCount === 0) {
+                showError('No rows matched the filtering criteria. Please check your filters and data.');
+                return;
+            }
+            
+            // Update stats
+            document.getElementById('spCount').textContent = processedData.sponsoredProducts.length;
+            document.getElementById('sdCount').textContent = processedData.sponsoredDisplay.length;
+            document.getElementById('totalCount').textContent = totalCount;
+            
+            // Show results
+            document.getElementById('resultsSection').style.display = 'block';
+            
+            // Generate preview
+            generatePreview();
+            
+            showInfo(`Successfully processed ${totalCount} campaigns!`);
+        }
+        
+        function processSheet(sheetName, targetArray, portfolioFilter) {
+            if (!workbook.Sheets[sheetName]) return;
+            
+            const sheet = workbook.Sheets[sheetName];
+            const data = XLSX.utils.sheet_to_json(sheet);
+            
+            data.forEach(row => {
+                // Apply filters
+                if (row['Entity'] !== 'Product ad') return;
+                
+                const adGroupName = row['Ad group name (Informational only)'];
+                if (!adGroupName || !adGroupName.startsWith('AG_')) return;
+                
+                if (portfolioFilter) {
+                    const rowPortfolio = row['Portfolio name (Informational only)'] || '';
+                    if (rowPortfolio.trim() !== portfolioFilter) return;
+                }
+                
+                // Generate new campaign name
+                const newCampaignName = generateNewCampaignName(
+                    row['Campaign name (Informational only)'],
+                    row['SKU']
+                );
+                
+                if (!newCampaignName) return;
+                
+                // Create output row with only required columns
+                const outputRow = {
+                    'Product': row['Product'],
+                    'Entity': row['Entity'],
+                    'Operation': 'update',
+                    'Campaign ID': row['Campaign ID'],
+                    'Campaign name': newCampaignName,
+                    'Campaign name (Informational only)': row['Campaign name (Informational only)'],
+                    'Ad group name (Informational only)': row['Ad group name (Informational only)'],
+                    'State': row['State'],
+                    'SKU': row['SKU']
+                };
+                
+                processedData[targetArray].push(outputRow);
+            });
+        }
+        
+        function generateNewCampaignName(originalName, sku) {
+            if (!originalName || !sku) return null;
+            
+            // Split the campaign name by underscore
+            const parts = originalName.split('_');
+            
+            if (parts.length < 4) return null;
+            
+            // Get the prefix (first 3 parts joined by underscore)
+            const prefix = parts.slice(0, 3).join('_');
+            
+            // Get everything after the third underscore (the part to be replaced)
+            const afterThirdUnderscore = parts.slice(3).join('_');
+            
+            // Find where the suffix starts (usually " - SP - " or similar)
+            const suffixMatch = afterThirdUnderscore.match(/\s-\s.*/);
+            const suffix = suffixMatch ? suffixMatch[0] : '';
+            
+            // Process SKU
+            const processedSku = processSku(sku, prefix);
+            
+            // Generate new campaign name
+            const newName = `${prefix}_${processedSku}${suffix}`;
+            
+            return newName;
+        }
+        
+        function processSku(sku, prefix) {
+            if (!sku) return '';
+            
+            // Convert SKU to lowercase for comparison
+            let skuLower = sku.toLowerCase();
+            
+            // Get prefix parts in lowercase for removal
+            const prefixParts = prefix.toLowerCase().split('_');
+            
+            // Split SKU by underscore
+            let skuParts = skuLower.split('_');
+            
+            // Remove parts that already exist in prefix (case insensitive)
+            skuParts = skuParts.filter(part => {
+                // Check if this part exists in any of the prefix parts
+                return !prefixParts.some(prefixPart => 
+                    prefixPart.includes(part) || part.includes(prefixPart)
+                );
+            });
+            
+            // Convert to CamelCase
+            const camelCase = skuParts.map((part, index) => {
+                // Capitalize first letter of each part
+                return part.charAt(0).toUpperCase() + part.slice(1);
+            }).join('');
+            
+            return camelCase;
+        }
+        
+        function generatePreview() {
+            const previewTable = document.getElementById('previewTable');
+            const allRows = [...processedData.sponsoredProducts, ...processedData.sponsoredDisplay];
+            const previewRows = allRows.slice(0, 10);
+            
+            if (previewRows.length === 0) {
+                previewTable.innerHTML = '<p>No data to preview</p>';
+                return;
+            }
+            
+            // Get column headers
+            const headers = Object.keys(previewRows[0]);
+            
+            let html = '<thead><tr>';
+            headers.forEach(header => {
+                html += `<th>${header}</th>`;
+            });
+            html += '</tr></thead><tbody>';
+            
+            previewRows.forEach(row => {
+                html += '<tr>';
+                headers.forEach(header => {
+                    html += `<td>${row[header] || ''}</td>`;
+                });
+                html += '</tr>';
+            });
+            
+            html += '</tbody>';
+            previewTable.innerHTML = html;
+        }
+        
+        function downloadOutput() {
+            if (processedData.sponsoredProducts.length === 0 && processedData.sponsoredDisplay.length === 0) {
+                showError('No data to download.');
+                return;
+            }
+            
+            // Create new workbook
+            const wb = XLSX.utils.book_new();
+            
+            // Add Sponsored Products sheet
+            if (processedData.sponsoredProducts.length > 0) {
+                const ws1 = XLSX.utils.json_to_sheet(processedData.sponsoredProducts);
+                XLSX.utils.book_append_sheet(wb, ws1, 'Sponsored Products Campaigns');
+            }
+            
+            // Add Sponsored Display sheet
+            if (processedData.sponsoredDisplay.length > 0) {
+                const ws2 = XLSX.utils.json_to_sheet(processedData.sponsoredDisplay);
+                XLSX.utils.book_append_sheet(wb, ws2, 'Sponsored Display campaigns');
+            }
+            
+            // Generate file name with timestamp
+            const timestamp = new Date().toISOString().slice(0, 10);
+            const fileName = `Amazon_Campaigns_Updated_${timestamp}.xlsx`;
+            
+            // Download file
+            XLSX.writeFile(wb, fileName);
+        }
+        
+        function showError(message) {
+            const errorDiv = document.getElementById('errorDiv');
+            if (message) {
+                errorDiv.innerHTML = `<div class="error">❌ ${message}</div>`;
+            } else {
+                errorDiv.innerHTML = '';
+            }
+        }
+        
+        function showInfo(message) {
+            const errorDiv = document.getElementById('errorDiv');
+            if (message) {
+                errorDiv.innerHTML = `<div class="info">ℹ️ ${message}</div>`;
+            } else {
+                errorDiv.innerHTML = '';
+            }
+        }
+    </script>
+</body>
+</html>
